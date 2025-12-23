@@ -1,0 +1,32 @@
+name: Bitcoin Commit Anchoring
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  anchor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Install OpenTimestamps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-pip
+          pip3 install opentimestamps
+
+      - name: Stamp commit hash
+        run: |
+          echo "${{ github.sha }}" > commit.txt
+          ots stamp commit.txt
+          ots upgrade commit.txt
+          mv commit.txt.ots bitcoin-proof.ots
+
+      - name: Upload proof
+        uses: actions/upload-artifact@v3
+        with:
+          name: bitcoin-proof
+          path: bitcoin-proof.ots
